@@ -1,0 +1,215 @@
+// generator client {
+//   provider     = "prisma-client-js"
+//   output       = "../src/generated/prisma"
+//   moduleFormat = "cjs"
+// }
+
+// datasource db {
+//   provider = "postgresql"
+// }
+
+// enum Role {
+//   CLIENT
+//   ADMIN
+// }
+
+// enum WaterBodyType {
+//   LAKE
+//   RIVER
+//   RESERVOIR
+//   POND
+//   SWAMP
+// }
+
+// enum WaterQuality {
+//   EXCELLENT
+//   GOOD
+//   SATISFACTORY
+//   POOR
+//   CRITICAL
+// }
+
+// model User {
+//   id        Int      @id @default(autoincrement())
+//   login     String   @unique
+//   email     String   @unique
+//   password  String
+//   avatarUrl String?
+//   role      Role     @default(CLIENT)
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+// model WaterBody {
+//   id           Int           @id @default(autoincrement())
+//   name         String
+//   type         WaterBodyType
+//   latitude     Float
+//   longitude    Float
+//   area         Float?
+//   depth        Float?
+//   district     String?
+//   locationDesc String?       @map("location_desc")
+//   region       String
+//   description  String?
+//   imageUrl     String?
+//   createdAt    DateTime      @default(now())
+//   updatedAt    DateTime      @updatedAt
+
+//   passport     WaterBodyPassport?
+//   measurements Measurement[]
+
+//   @@map("water_bodies")
+// }
+
+// model WaterBodyPassport {
+//   id              Int       @id @default(autoincrement())
+//   waterBodyId     Int       @unique
+//   waterBody       WaterBody @relation(fields: [waterBodyId], references: [id], onDelete: Cascade)
+//   area            Float?    @map("area_ha")
+//   overgrowthArea  Float?    @map("overgrowth_area_ha")
+//   catchmentArea   Float?    @map("catchment_area_ha")
+//   volume          Float?    @map("volume_m3")
+//   shorelineLength Float?    @map("shoreline_length_m")
+//   altitude        Float?    @map("altitude_m")
+//   iceOnDate       DateTime?
+//   iceOffDate      DateTime?
+//   mainInflow      String?
+//   mainOutflow     String?
+//   notes           String?
+// }
+
+// model Measurement {
+//   id              Int           @id @default(autoincrement())
+//   waterBodyId     Int
+//   date            DateTime      @default(now())
+//   waterLevel      Float?
+//   waterTemp       Float?
+//   airTemp         Float?
+//   transparency    Float?
+//   pH              Float?
+//   dissolvedOxygen Float?
+//   quality         WaterQuality?
+//   notes           String?
+
+//   waterBody WaterBody @relation(fields: [waterBodyId], references: [id], onDelete: Cascade)
+// }
+
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider     = "prisma-client-js"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Роли пользователей для RolesGuard
+enum Role {
+  CLIENT
+  ADMIN
+  MODERATOR
+}
+
+// Типы водоемов Северо-Казахстанской области
+enum WaterBodyType {
+  LAKE // Озеро
+  RIVER // Река
+  RESERVOIR // Водохранилище
+  POND // Пруд
+  SWAMP // Болото
+}
+
+// Категории качества воды
+enum WaterQuality {
+  EXCELLENT // Отличное
+  GOOD // Хорошее
+  SATISFACTORY // Удовлетворительное
+  POOR // Плохое
+  CRITICAL // Критическое
+}
+
+// Модель пользователя (Part 6 & 7)
+model User {
+  id        Int      @id @default(autoincrement())
+  login     String   @unique
+  email     String   @unique
+  password  String
+  avatarUrl String?
+  role      Role     @default(CLIENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+// Основная модель водоема (Статические характеристики)
+model WaterBody {
+  id           Int           @id @default(autoincrement())
+  name         String // Название (напр. "Сергеевское")
+  type         WaterBodyType
+  latitude     Float // Широта (для карты)
+  longitude    Float // Долгота (для карты)
+  area         Float? // Площадь зеркала (кв. км)
+  depth        Float? // Максимальная глубина
+  district     String? // Район СКО (напр. "им. Г.Мусрепова")
+  locationDesc String?       @map("location_desc") // Описание местоположения
+  region       String        @default("North Kazakhstan")
+  description  String?       @db.Text
+  imageUrl     String? // Фотография водоема
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  // Связи
+  passport     WaterBodyPassport?
+  measurements Measurement[]
+
+  @@map("water_bodies")
+}
+
+// Паспорт водоема (Детальные статические данные из скринов)
+model WaterBodyPassport {
+  id          Int       @id @default(autoincrement())
+  waterBodyId Int       @unique
+  waterBody   WaterBody @relation(fields: [waterBodyId], references: [id], onDelete: Cascade)
+
+  areaHa          Float? @map("area_ha") // Площадь в гектарах
+  overgrowthArea  Float? @map("overgrowth_area_ha") // Площадь зарастания
+  catchmentArea   Float? @map("catchment_area_ha") // Площадь водосбора
+  volume          Float? @map("volume_m3") // Объем воды (м3)
+  shorelineLength Float? @map("shoreline_length_m") // Протяженность береговой линии
+  altitude        Float? @map("altitude_m") // Высота над уровнем моря
+
+  iceOnDate  DateTime? // Дата замерзания
+  iceOffDate DateTime? // Дата вскрытия льда
+
+  mainInflow  String? // Главный приток
+  mainOutflow String? // Главный исток
+  notes       String? @db.Text
+
+  @@map("water_body_passports")
+}
+
+// Измерения (Динамические характеристики - Part 7)
+model Measurement {
+  id          Int       @id @default(autoincrement())
+  waterBodyId Int
+  waterBody   WaterBody @relation(fields: [waterBodyId], references: [id], onDelete: Cascade)
+
+  date            DateTime      @default(now())
+  waterLevel      Float? // Уровень воды
+  waterTemp       Float? // Температура воды
+  airTemp         Float? // Температура воздуха
+  transparency    Float? // Прозрачность (диск Секки)
+  pH              Float? // Кислотность
+  dissolvedOxygen Float?        @map("dissolved_oxygen") // Растворенный кислород
+  quality         WaterQuality? // Оценка качества в этот период
+
+  notes String? @db.Text
+
+  @@map("measurements")
+}
