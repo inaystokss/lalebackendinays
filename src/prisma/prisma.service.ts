@@ -17,14 +17,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   }
 
   async onModuleInit() {
-    await (this as any).$connect();
+    await this.$connect();
   }
 
   async onModuleDestroy() {
-    await (this as any).$disconnect();
+    await this.$disconnect();
   }
 }
-
 // import * as dotenv from 'dotenv';
 // dotenv.config();
 // import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
